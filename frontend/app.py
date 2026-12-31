@@ -1,13 +1,14 @@
 
 import streamlit as st
 import requests
+import os
 
 
 # ---------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------
 
-BACKEND_URL = "http://localhost:7860"
+BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:7860").rstrip("/")
 
 
 # ---------------------------------------------------------
@@ -81,7 +82,7 @@ response_type = st.radio(
 
 query = st.text_input(
     "Your question",
-    placeholder="e.g., What is the waiting period for hospitalization?"
+    placeholder="e.g., What is the hotel's cancellation policy?"
 )
 
 
@@ -114,12 +115,23 @@ if st.button("Submit", type="primary"):
             with st.spinner("Thinking…"):
                 response = requests.post(
                     f"{BACKEND_URL}{endpoint}",
-                    json=payload
+                    json=payload,
+                    timeout=(10, 130),
+                    allow_redirects=False
                 )
 
             if response.status_code == 200:
 
+                if "application/json" not in response.headers.get("Content-Type", "").lower():
+                    st.error("The backend returned a non-JSON response. Check its address.")
+                    st.stop()
                 result = response.json()
+                required_fields = {"answer"}
+                if response_type != "Answer only":
+                    required_fields.add("relevant_chunks")
+                if not isinstance(result, dict) or not required_fields.issubset(result):
+                    st.error("The backend response is missing required fields.")
+                    st.stop()
 
                 # -- Answer only --------------------------------
                 if response_type == "Answer only":
