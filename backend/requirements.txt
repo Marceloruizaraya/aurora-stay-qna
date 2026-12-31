@@ -1,4 +1,3 @@
-
 flask==3.1.3
 Werkzeug==3.1.8
 requests==2.34.2
@@ -7,5 +6,6 @@ uvicorn[standard]
 langchain-huggingface==1.2.2
 langchain-community==0.4.2
 langchain-openai==1.6.1
-sentence-transformers==6.1.0
+sentence-transformers==5.7.0
+transformers==5.16.1
 faiss-cpu==1.15.0
