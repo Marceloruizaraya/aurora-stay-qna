@@ -2,6 +2,11 @@
 from langchain_openai import ChatOpenAI
 import os
 
+
+class RAGConfigurationError(RuntimeError):
+    """Configuration error without exposing credentials."""
+
+
 # Retrieve the top-k relevant chunks from the vector store
 def retrieve(query: str, k: int = 2,vectorstore=None) -> list[str]:
     results = vectorstore.similarity_search(query, k=k)
@@ -16,7 +21,7 @@ def retrieve(query: str, k: int = 2,vectorstore=None) -> list[str]:
 def generate(query, retrieved_chunks,model) -> str:
 
     prompt = f"""
-    You are an AI assistant answering questions about medical insurance policies.
+    You are an AI assistant answering questions about AuroraStay hotel policies.
 
     User Query:
     {query}
@@ -28,12 +33,12 @@ def generate(query, retrieved_chunks,model) -> str:
     1. Use only information explicitly supported by the retrieved policy information.
     2. Do not use outside knowledge, assumptions, or information not present in the retrieved policy information.
     3. Include all relevant information needed to answer the query completely.
-    4. Do not omit important conditions, exclusions, limitations, exceptions, or coverage details.
+    4. Do not omit important conditions, fees, deadlines, limitations, exceptions, and property-specific details.
     5. Focus only on information directly relevant to the user's query.
     6. Do not include unrelated information from the retrieved policy information.
     7. Answer the user's specific question directly and ensure the response addresses what was asked.
     8. Keep the answer concise, clear, and easy to understand.
-    9. Do not invent benefits, exclusions, limits, waiting periods, conditions, or coverage details.
+    9. Do not invent prices, fees, deadlines, cancellation conditions, room features, or property-specific rules.
     10. If the information is insufficient, say:
         "The available policy documents do not contain enough information to answer this question."
         If the retrieved information conflicts, clearly mention the conflict.
@@ -53,14 +58,22 @@ def rag(
     max_tokens: int = 512,
     vectorstore=None
 ):
+    # Use the same API configuration as the local notebook.
+    api_key = os.getenv("OPENAI_API_KEY")
+    api_base = os.getenv("OPENAI_API_BASE") or os.getenv("OPENAI_BASE_URL")
+    if not api_key or not api_base:
+        raise RAGConfigurationError(
+            "Missing OPENAI_API_KEY or OPENAI_API_BASE in the backend container."
+        )
+
     # Create the generator model
     model = ChatOpenAI(
         model=model_name,
         temperature=temperature,
         top_p=top_p,
         max_tokens=max_tokens,
-        openai_api_key=os.getenv('OPENAI_API_KEY'),
-        openai_api_base=os.getenv('OPENAI_API_BASE')
+        openai_api_key=api_key,
+        openai_api_base=api_base
     )
 
     # Retrieve relevant chunks
